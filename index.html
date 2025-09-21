@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>EcoQuest — Gamified Environmental Learning</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brandBlue: { DEFAULT: '#2563EB', 50:'#EFF6FF', 100:'#DBEAFE', 200:'#BFDBFE', 300:'#93C5FD', 400:'#60A5FA', 500:'#3B82F6', 600:'#2563EB', 700:'#1D4ED8', 800:'#1E40AF', 900:'#1E3A8A' },
+            brandGreen: { DEFAULT: '#16A34A', 50:'#F0FDF4', 100:'#DCFCE7', 200:'#BBF7D0', 300:'#86EFAC', 400:'#4ADE80', 500:'#22C55E', 600:'#16A34A', 700:'#15803D', 800:'#166534', 900:'#14532D' },
+            brandTeal: { DEFAULT: '#14B8A6', 600:'#0D9488' },
+            ink: { DEFAULT:'#0B1727' }
+          },
+          boxShadow: {
+            soft: '0 10px 25px rgba(0,0,0,0.08)',
+            glow: '0 10px 30px rgba(20,216,140,0.25)'
+          },
+          backdropBlur: {
+            xs: '2px'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Soft decorative blobs */
+    .blob { filter: blur(60px); opacity: 0.45; }
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(255,255,255,0.9));
+    }
+    .glass {
+      background: linear-gradient(180deg, rgba(255,255,255,0.30), rgba(255,255,255,0.18));
+      backdrop-filter: blur(10px);
+    }
+    .eco-grid {
+      background-image:
+        radial-gradient(12px 12px at 20px 20px, rgba(255,255,255,0.08) 2px, transparent 3px),
+        radial-gradient(12px 12px at 60px 60px, rgba(0,0,0,0.03) 1px, transparent 2px);
+      background-size: 80px 80px;
+    }
+    .hide-scrollbar::-webkit-scrollbar { display:none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="h-full bg-gradient-to-br from-brandBlue-700 via-brandTeal to-brandGreen-700 text-ink/90 selection:bg-brandGreen-200 selection:text-ink">
+  <!-- Background decoration -->
+  <div class="fixed inset-0 -z-10 overflow-hidden">
+    <div class="absolute -top-24 -left-20 w-80 h-80 rounded-full blob bg-brandGreen-400"></div>
+    <div class="absolute top-40 -right-16 w-96 h-96 rounded-full blob bg-brandBlue-400"></div>
+    <div class="absolute bottom-0 left-1/3 w-72 h-72 rounded-full blob bg-brandTeal"></div>
+    <div class="absolute inset-0 eco-grid"></div>
+  </div>
+
+  <!-- App Shell -->
+  <div class="min-h-screen">
+    <!-- Header / Navigation -->
+    <header class="sticky top-0 z-40">
+      <div class="glass border-b border-white/20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+          <div class="flex items-center justify-between gap-3">
+            <!-- Brand -->
+            <div class="flex items-center gap-3">
+              <div class="relative">
+                <div class="w-10 h-10 rounded-xl bg-white shadow-soft grid place-items-center">
+                  <!-- Leaf Logo -->
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#16A34A" stroke-width="1.5">
+                    <path d="M12 3c5 0 8 3 9 8-1 0-3-.5-5 1-2 1.5-2.5 4.5-5 6-2.5 1.5-6 1-8-1 1-7 4-14 9-14Z" fill="#22C55E" stroke="none"/>
+                    <path d="M5 18c4-1 7-4 9-8" stroke="#064E3B" stroke-linecap="round"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="leading-tight">
+                <div class="text-white font-semibold text-lg tracking-wide">EcoQuest</div>
+                <div class="text-white/70 text-xs">Learn. Act. Earn Points.</div>
+              </div>
+            </div>
+
+            <!-- Nav -->
+            <nav class="hidden md:flex items-center gap-1 bg-white/10 rounded-full p-1 backdrop-blur">
+              <button data-route="home" class="nav-btn px-4 py-2 rounded-full text-white/90 hover:text-white hover:bg-white/10 transition">Home</button>
+              <button data-route="lessons" class="nav-btn px-4 py-2 rounded-full text-white/90 hover:text-white hover:bg-white/10 transition">Lessons</button>
+              <button data-route="challenges" class="nav-btn px-4 py-2 rounded-full text-white/90 hover:text-white hover:bg-white/10 transition">Challenges</button>
+              <button data-route="leaderboard" class="nav-btn px-4 py-2 rounded-full text-white/90 hover:text-white hover:bg-white/10 transition">Leaderboard</button>
+              <button data-route="profile" class="nav-btn px-4 py-2 rounded-full text-white/90 hover:text-white hover:bg-white/10 transition">Profile</button>
+            </nav>
+
+            <!-- Right controls -->
+            <div class="flex items-center gap-2">
+              <div id="rolePill" class="hidden md:flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-white backdrop-blur">
+                <span class="inline-grid place-items-center w-6 h-6 rounded-full bg-gradient-to-br from-brandGreen-400 to-brandTeal">
+                  <!-- Person icon -->
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.6">
+                    <circle cx="12" cy="8" r="3.2"/>
+                    <path d="M5 20c1.2-3.6 12.8-3.6 14 0"/>
+                  </svg>
+                </span>
+                <span id="roleText" class="text-sm font-medium">Student</span>
+                <button id="toggleRole" class="text-xs bg-white/20 hover:bg-white/30 transition rounded-full px-2 py-1">Switch</button>
+              </div>
+
+              <div class="hidden sm:flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-ink shadow-soft">
+                <!-- Spark icon -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-brandGreen-600" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2l1.8 5.5H19l-4.6 3.3 1.8 5.4L12 13l-4.2 3.2 1.8-5.4L5 7.5h5.2L12 2z"/>
+                </svg>
+                <span id="headerPoints" class="text-sm font-semibold">0 pts</span>
+              </div>
+
+              <button id="openTeacher" class="hidden md:inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-brandBlue-600 to-brandGreen-600 text-white px-4 py-2 shadow-glow hover:shadow-none transition">
+                <!-- Clipboard check -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8">
+                  <path d="M9 6h6M9 9h6M7 4h10a2 2 0 0 1 2 2v14l-5-3-5 3V6a2 2 0 0 1 2-2z"/>
+                </svg>
+                <span>Teacher Dashboard</span>
+              </button>
+
+              <!-- Mobile menu -->
+              <div class="md:hidden">
+                <button id="mobileMenuBtn" class="p-2 rounded-lg bg-white/10 text-white hover:bg-white/20">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2">
+                    <path d="M4 6h16M4 12h16M4 18h16"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          <!-- Mobile nav -->
+          <div id="mobileMenu" class="md:hidden mt-3 hidden">
+            <div class="flex flex-col gap-2 bg-white/10 rounded-2xl p-2">
+              <button data-route="home" class="nav-btn text-left px-4 py-2 rounded-xl text-white/90 hover:text-white hover:bg-white/10">Home</button>
+              <button data-route="lessons" class="nav-btn text-left px-4 py-2 rounded-xl text-white/90 hover:text-white hover:bg-white/10">Lessons</button>
+              <button data-route="challenges" class="nav-btn text-left px-4 py-2 rounded-xl text-white/90 hover:text-white hover:bg-white/10">Challenges</button>
+              <button data-route="leaderboard" class="nav-btn text-left px-4 py-2 rounded-xl text-white/90 hover:text-white hover:bg-white/10">Leaderboard</button>
+              <button data-route="profile" class="nav-btn text-left px-4 py-2 rounded-xl text-white/90 hover:text-white hover:bg-white/10">Profile</button>
+              <button id="openTeacherMobile" class="hidden text-left px-4 py-2 rounded-xl text-white/90 hover:text-white hover:bg-white/10">Teacher Dashboard</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+      <!-- Landing / Home -->
+      <section id="home" class="space-y-8">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+          <div class="space-y-6">
+            <div class="inline-flex items-center gap-2 rounded-full bg-white/20 text-white px-3 py-1 backdrop-blur">
+              <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+              <span class="text-sm">Schools & Colleges</span>
+            </div>
+            <h1 class="text-4xl md:text-5xl font-extrabold leading-tight text-white">
+              Learn. Act. Earn Points for a Greener Planet!
+            </h1>
+            <p class="text-white/80 text-lg">
+              EcoQuest turns environmental education into an engaging game. Complete lessons, tackle real-world challenges, and climb the leaderboard.
+            </p>
+            <div class="flex flex-wrap gap-3">
+              <button data-route="lessons" class="cta-primary inline-flex items-center gap-2 bg-gradient-to-r from-brandGreen-600 to-brandTeal text-white px-5 py-3 rounded-xl shadow-glow hover:shadow-none transition">
+                <!-- Play icon -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="white">
+                  <path d="M8 5v14l11-7z"/>
+                </svg>
+                Explore Lessons
+              </button>
+              <button data-route="dashboard" class="cta-secondary inline-flex items-center gap-2 bg-white text-ink px-5 py-3 rounded-xl shadow-soft hover:bg-white/90 transition">
+                <!-- Dashboard icon -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-brandBlue-600" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M3 13h8V3H3v10zm10 8h8V3h-8v18zM3 21h8v-6H3v6z"/>
+                </svg>
+                Go to Dashboard
+              </button>
+            </div>
+
+            <!-- Feature chips -->
+            <div class="flex flex-wrap gap-3">
+              <div class="flex items-center gap-2 bg-white/15 rounded-full px-3 py-1.5 text-white/90 backdrop-blur">
+                <!-- Book -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="white">
+                  <path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2V5z"/>
+                </svg>
+                Interactive Lessons
+              </div>
+              <div class="flex items-center gap-2 bg-white/15 rounded-full px-3 py-1.5 text-white/90 backdrop-blur">
+                <!-- Leaf -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="#A7F3D0">
+                  <path d="M12 3c5 0 8 3 9 8-1 0-3-.5-5 1-2 1.5-2.5 4.5-5 6-2.5 1.5-6 1-8-1 1-7 4-14 9-14Z"/>
+                </svg>
+                Real-world Challenges
+              </div>
+              <div class="flex items-center gap-2 bg-white/15 rounded-full px-3 py-1.5 text-white/90 backdrop-blur">
+                <!-- Trophy -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="#FDE68A">
+                  <path d="M6 2h12v3h3a5 5 0 0 1-5 5h-1a5 5 0 0 1-10 0H6A5 5 0 0 1 1 5h3V2zM8 22v-2h8v2H8z"/>
+                </svg>
+                Leaderboards & Badges
+              </div>
+            </div>
+          </div>
+          <div class="relative">
+            <div class="absolute -inset-4 rounded-3xl bg-gradient-to-br from-white/20 to-white/0 blur-xl"></div>
+            <div class="card relative rounded-3xl p-6 shadow-soft">
+              <div class="grid grid-cols-2 gap-4">
+                <!-- Decorative eco cards -->
+                <div class="rounded-2xl p-4 bg-gradient-to-br from-brandGreen-50 to-white border border-brandGreen-100">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <div class="text-sm text-brandGreen-700 font-semibold">Your Points</div>
+                      <div id="heroPoints" class="text-3xl font-extrabold text-ink mt-1">0</div>
+                    </div>
+                    <!-- Tree icon -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-brandGreen-600" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M12 2l5 9h-4l3 5h-3v6h-2v-6H8l3-5H7l5-9z"/>
+                    </svg>
+                  </div>
+                </div>
+                <div class="rounded-2xl p-4 bg-gradient-to-br from-brandBlue-50 to-white border border-brandBlue-100">
+                  <div class="text-sm text-brandBlue-700 font-semibold">Level</div>
+                  <div id="heroLevel" class="text-3xl font-extrabold text-ink mt-1">1</div>
+                  <div class="mt-3 h-2 rounded-full bg-brandBlue-100 overflow-hidden">
+                    <div id="heroProgress" class="h-2 rounded-full bg-gradient-to-r from-brandBlue-500 to-brandGreen-500 w-1/5"></div>
+                  </div>
+                </div>
+                <div class="col-span-2 rounded-2xl p-4 bg-gradient-to-br from-brandTeal-50 to-white border border-brandTeal-100">
+                  <div class="flex items-center gap-3 text-brandTeal-600 font-semibold">
+                    <!-- Recycle -->
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M16.8 5.3 14 2l-1.7 2 2.7 3.3-4 .4-.3 2 7.1-.8 1.4-3.6-2.4-.6zM6 11l-2 3.5 1.7 1 1-1.8 1.4 3.4 1.9-.8L8.6 11H6zm11 2.5-1.7 1 1 1.8-3.7-.3-.2 2 6.7.5L21 15l-4-1.5z"/>
+                    </svg>
+                    Earn points by completing eco-actions
+                  </div>
+                  <div class="mt-3 grid grid-cols-3 gap-2 text-sm">
+                    <div class="rounded-xl bg-white/70 p-3 flex items-center gap-2">
+                      <!-- Drop -->
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-brandTeal-600" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2s7 7 7 12a7 7 0 0 1-14 0C5 9 12 2 12 2z"/></svg>
+                      Save Water
+                    </div>
+                    <div class="rounded-xl bg-white/70 p-3 flex items-center gap-2">
+                      <!-- Bolt -->
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-yellow-500" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 11-12h-7l0-8z"/></svg>
+                      Cut Energy
+                    </div>
+                    <div class="rounded-xl bg-white/70 p-3 flex items-center gap-2">
+                      <!-- Leaf -->
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c6 1 9 4 10 9-3-2-6-1-8 1-2 2-3 6-7 7-3 1-5 0-7-2C1 8 6 4 12 3z"/></svg>
+                      Go Green
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="card rounded-2xl p-5 shadow-soft border border-white/50">
+            <div class="flex items-center gap-3">
+              <!-- Book -->
+              <div class="w-10 h-10 rounded-xl bg-brandBlue-100 grid place-items-center text-brandBlue-700">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2V5z"/></svg>
+              </div>
+              <div>
+                <div class="text-sm text-brandBlue-700 font-semibold">Interactive Lessons</div>
+                <div class="text-ink font-bold text-xl">4+ to explore</div>
+              </div>
+            </div>
+          </div>
+          <div class="card rounded-2xl p-5 shadow-soft border border-white/50">
+            <div class="flex items-center gap-3">
+              <!-- Target -->
+              <div class="w-10 h-10 rounded-xl bg-brandGreen-100 grid place-items-center text-brandGreen-700">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 10 10h-2A8 8 0 1 1 12 4V2z"/></svg>
+              </div>
+              <div>
+                <div class="text-sm text-brandGreen-700 font-semibold">Eco Challenges</div>
+                <div class="text-ink font-bold text-xl">Real actions</div>
+              </div>
+            </div>
+          </div>
+          <div class="card rounded-2xl p-5 shadow-soft border border-white/50">
+            <div class="flex items-center gap-3">
+              <!-- Trophy -->
+              <div class="w-10 h-10 rounded-xl bg-yellow-100 grid place-items-center text-yellow-600">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h12v3h3a5 5 0 0 1-5 5h-1a5 5 0 0 1-10 0H6A5 5 0 0 1 1 5h3V2zM8 22v-2h8v2H8z"/></svg>
+              </div>
+              <div>
+                <div class="text-sm text-yellow-700 font-semibold">Leaderboards</div>
+                <div class="text-ink font-bold text-xl">Climb ranks</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Student Dashboard -->
+      <section id="dashboard" class="hidden space-y-6">
+        <div class="flex items-center justify-between flex-wrap gap-3">
+          <div>
+            <h2 class="text-2xl md:text-3xl font-extrabold text-white">Student Dashboard</h2>
+            <p id="studentGreeting" class="text-white/80">Welcome back!</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button data-route="lessons" class="inline-flex items-center gap-2 bg-white text-ink px-4 py-2 rounded-xl shadow-soft hover:bg-white/90">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-brandBlue-600" viewBox="0 0 24 24" fill="currentColor"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2V5z"/></svg>
+              Continue Learning
+            </button>
+            <button data-route="challenges" class="inline-flex items-center gap-2 bg-gradient-to-r from-brandGreen-600 to-brandTeal text-white px-4 py-2 rounded-xl shadow-glow hover:shadow-none">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="white"><path d="M9 2l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5z"/></svg>
+              Take a Challenge
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Progress Card -->
+          <div class="card rounded-2xl p-6 shadow-soft border border-white/50">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-sm text-brandGreen-700 font-semibold">Points</div>
+                <div id="dashPoints" class="text-3xl font-extrabold text-ink">0</div>
+              </div>
+              <!-- Badge stack -->
+              <div class="flex -space-x-2">
+                <span class="w-10 h-10 rounded-full grid place-items-center bg-emerald-100 border border-emerald-300">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-emerald-600" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.5 6H21l-5 3.6 2 6.4-6-4-6 4 2-6.4L3 8h6.5L12 2z"/></svg>
+                </span>
+                <span class="w-10 h-10 rounded-full grid place-items-center bg-sky-100 border border-sky-300">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-sky-600" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l7 4v7a7 7 0 1 1-14 0V7l7-4z"/></svg>
+                </span>
+              </div>
+            </div>
+            <div class="mt-4 text-sm text-ink/70">Level <span id="dashLevel" class="font-semibold">1</span></div>
+            <div class="mt-2 h-3 rounded-full bg-brandBlue-100 overflow-hidden">
+              <div id="dashProgress" class="h-3 rounded-full bg-gradient-to-r from-brandBlue-500 to-brandGreen-500 w-1/5"></div>
+            </div>
+            <div class="mt-2 text-xs text-ink/60"><span id="dashProgressText">20</span>% to next level</div>
+          </div>
+
+          <!-- Badges -->
+          <div class="card rounded-2xl p-6 shadow-soft border border-white/50">
+            <div class="flex items-center justify-between">
+              <div class="text-ink font-semibold">Badges</div>
+              <button id="badgeInfo" class="text-sm text-brandBlue-700 hover:underline">View criteria</button>
+            </div>
+            <div id="badgeList" class="mt-4 grid grid-cols-4 gap-3">
+              <!-- badges injected -->
+            </div>
+          </div>
+
+          <!-- Leaderboard Widget -->
+          <div class="card rounded-2xl p-6 shadow-soft border border-white/50">
+            <div class="flex items-center justify-between">
+              <div class="text-ink font-semibold">Leaderboard</div>
+              <button data-route="leaderboard" class="text-sm text-brandBlue-700 hover:underline">View all</button>
+            </div>
+            <div id="lbWidget" class="mt-4 space-y-3">
+              <!-- rows injected -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Challenges -->
+        <div class="card rounded-2xl p-6 shadow-soft border border-white/50">
+          <div class="flex items-center justify-between">
+            <div class="text-ink font-semibold">Your Active Challenges</div>
+            <button data-route="challenges" class="text-sm text-brandBlue-700 hover:underline">See all</button>
+          </div>
+          <div id="activeChallenges" class="mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- challenge cards injected -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Lessons Page -->
+      <section id="lessons" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-2xl md:text-3xl font-extrabold text-white">Lessons</h2>
+          <div class="text-white/80 text-sm">Earn points by completing quick quizzes</div>
+        </div>
+        <div id="lessonGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <!-- lesson cards injected -->
+        </div>
+      </section>
+
+      <!-- Challenges Page -->
+      <section id="challenges" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-2xl md:text-3xl font-extrabold text-white">Challenges</h2>
+          <div class="text-white/80 text-sm">Submit proof to earn points</div>
+        </div>
+        <div id="challengeList" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- challenge items injected -->
+        </div>
+      </section>
+
+      <!-- Leaderboard Page -->
+      <section id="leaderboard" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-2xl md:text-3xl font-extrabold text-white">Leaderboard</h2>
+          <div class="text-white/80 text-sm">Top students</div>
+        </div>
+        <div class="card rounded-2xl p-4 md:p-6 shadow-soft border border-white/50 overflow-x-auto hide-scrollbar">
+          <table class="min-w-full">
+            <thead>
+              <tr class="text-left text-sm text-ink/60">
+                <th class="py-2 pr-4">Rank</th>
+                <th class="py-2 pr-4">Name</th>
+                <th class="py-2 pr-4">Level</th>
+                <th class="py-2 pr-4">Points</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboardRows" class="text-ink">
+              <!-- rows injected -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Profile Page -->
+      <section id="profile" class="hidden space-y-6">
+        <h2 class="text-2xl md:text-3xl font-extrabold text-white">Profile</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="card rounded-2xl p-6 shadow-soft border border-white/50">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-xl grid place-items-center bg-emerald-100 text-emerald-700">
+                <!-- User icon -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c2-4 6-6 8-6s6 2 8 6"/></svg>
+              </div>
+              <div>
+                <div class="text-ink font-semibold">Your Details</div>
+                <div class="text-ink/70 text-sm">Update your display name</div>
+              </div>
+            </div>
+            <form id="profileForm" class="mt-4 space-y-3">
+              <label class="block text-sm text-ink/70">Display Name</label>
+              <input id="profileName" type="text" class="w-full rounded-xl border border-ink/10 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brandGreen-400" placeholder="Your name" required />
+              <button type="submit" class="w-full bg-gradient-to-r from-brandBlue-600 to-brandGreen-600 text-white px-4 py-2 rounded-xl shadow-glow hover:shadow-none">Save</button>
+            </form>
+          </div>
+
+          <div class="card rounded-2xl p-6 shadow-soft border border-white/50">
+            <div class="text-ink font-semibold">Role</div>
+            <p class="text-ink/70 text-sm mt-1">Switch to Teacher to review and approve challenges.</p>
+            <div class="mt-4 flex items-center justify-between rounded-xl bg-white/70 p-3">
+              <div class="flex items-center gap-2">
+                <span class="inline-flex w-8 h-8 rounded-lg bg-brandGreen-100 text-brandGreen-700 items-center justify-center">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c1.2-3.6 12.8-3.6 14 0"/></svg>
+                </span>
+                <div class="text-ink">Current: <span id="profileRole" class="font-semibold">Student</span></div>
+              </div>
+              <button id="profileToggleRole" class="bg-white text-ink px-3 py-2 rounded-lg border border-ink/10 hover:bg-ink/5">Switch</button>
+            </div>
+            <button id="profileOpenTeacher" class="mt-4 w-full bg-gradient-to-r from-brandBlue-600 to-brandGreen-600 text-white px-4 py-2 rounded-xl shadow-glow hover:shadow-none hidden">Open Teacher Dashboard</button>
+          </div>
+
+          <div class="card rounded-2xl p-6 shadow-soft border border-white/50">
+            <div class="text-ink font-semibold">Your Eco Summary</div>
+            <div class="mt-4 space-y-2 text-ink/80">
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-brandGreen-700" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2s7 7 7 12a7 7 0 0 1-14 0C5 9 12 2 12 2z"/></svg>
+                  Challenges Completed
+                </span>
+                <span id="profileChallenges" class="font-semibold text-ink">0</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-brandBlue-700" viewBox="0 0 24 24" fill="currentColor"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2V5z"/></svg>
+                  Lessons Completed
+                </span>
+                <span id="profileLessons" class="font-semibold text-ink">0</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-2">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-yellow-600" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.5 6H21l-5 3.6 2 6.4-6-4-6 4 2-6.4L3 8h6.5L12 2z"/></svg>
+                  Badges
+                </span>
+                <span id="profileBadges" class="font-semibold text-ink">0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Teacher Dashboard -->
+      <section id="teacher" class="hidden space-y-6">
+        <div class="flex items-center justify-between">
+          <h2 class="text-2xl md:text-3xl font-extrabold text-white">Teacher Dashboard</h2>
+          <div class="text-white/80 text-sm">Approve student challenges and view progress</div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <div class="card rounded-2xl p-6 shadow-soft border border-white/50">
+            <div class="text-ink/70 text-sm">Students</div>
+            <div id="tStudents" class="text-2xl font-extrabold text-ink">0</div>
+          </div>
+          <div class="card rounded-2xl p-6 shadow-soft border border-white/50">
+            <div class="text-ink/70 text-sm">Avg Points</div>
+            <div id="tAvgPoints" class="text-2xl font-extrabold text-ink">0</div>
+          </div>
+          <div class="card rounded-2xl p-6 shadow-soft border border-white/50">
+            <div class="text-ink/70 text-sm">Pending Approvals</div>
+            <div id="tPending" class="text-2xl font-extrabold text-ink">0</div>
+          </div>
+          <div class="card rounded-2xl p-6 shadow-soft border border-white/50">
+            <div class="text-ink/70 text-sm">Badges Awarded</div>
+            <div id="tBadges" class="text-2xl font-extrabold text-ink">0</div>
+          </div>
+        </div>
+
+        <div class="card rounded-2xl p-6 shadow-soft border border-white/50">
+          <div class="flex items-center justify-between">
+            <div class="text-ink font-semibold">Challenge Approvals</div>
+            <div class="text-ink/60 text-sm">Review student submissions</div>
+          </div>
+          <div id="approvalList" class="mt-4 space-y-3">
+            <!-- approvals injected -->
+          </div>
+          <div id="approvalEmpty" class="mt-4 text-ink/60 text-sm hidden">No submissions pending. 🎉</div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="card rounded-2xl p-6 shadow-soft border border-white/50">
+            <div class="text-ink font-semibold">Top Performers</div>
+            <div id="tTop" class="mt-3 space-y-2">
+              <!-- top list -->
+            </div>
+          </div>
+          <div class="card rounded-2xl p-6 shadow-soft border border-white/50">
+            <div class="text-ink font-semibold">Badges Overview</div>
+            <div id="tBadgesList" class="mt-3 grid grid-cols-3 gap-3">
+              <!-- badge counts -->
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-black/50"></div>
+    <div class="relative max-w-lg mx-auto mt-24">
+      <div class="card rounded-2xl p-6 shadow-soft border border-white/50">
+        <div class="flex items-center justify-between">
+          <h3 id="modalTitle" class="text-xl font-bold text-ink">Modal</h3>
+          <button id="modalClose" class="p-2 rounded-lg hover:bg-ink/5">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-ink/70" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none">
+              <path d="M6 6l12 12M6 18L18 6"/>
+            </svg>
+          </button>
+        </div>
+        <div id="modalBody" class="mt-4 text-ink">
+          <!-- content -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden">
+    <div class="rounded-xl bg-white shadow-soft border border-ink/10 px-4 py-3 flex items-center gap-3">
+      <div id="toastIcon" class="w-8 h-8 rounded-lg grid place-items-center bg-emerald-100 text-emerald-700">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M10 15l-3.5-3.5 1.4-1.4L10 12.2l6.7-6.7 1.4 1.4z"/></svg>
+      </div>
+      <div id="toastText" class="text-ink text-sm font-medium">Saved</div>
+    </div>
+  </div>
+
+  <script>
+    // ---------------------------
+    // Minimal in-memory state
+    // ---------------------------
+    const defaultState = {
+      role: 'student',
+      student: {
+        id: 'you',
+        name: 'Alex',
+        points: 120,
+        badges: ['Starter'],
+        completedChallenges: 1,
+        quizzesTaken: [], // lesson ids
+        challenges: [] // {id, status:'available'|'pending'|'completed', submission:''}
+      },
+      classmates: [
+        { id:'c1', name:'Mia', points:230 },
+        { id:'c2', name:'Liam', points:180 },
+        { id:'c3', name:'Ava', points:90 }
+      ],
+      lessons: [
+        {
+          id:'l1',
+          title:'Intro to Climate Change',
+          desc:'Understand the basics and global impact.',
+          points: 40,
+          question:'Which gas is the main driver of recent climate change?',
+          options:['Oxygen (O₂)','Carbon Dioxide (CO₂)','Nitrogen (N₂)','Helium (He)'],
+          correct:1
+        },
+        {
+          id:'l2',
+          title:'Waste & Recycling',
+          desc:'Reduce, reuse, and recycle effectively.',
+          points: 30,
+          question:'Which of these should NOT go in mixed recycling?',
+          options:['Clean paper','Glass bottles','Plastic bags','Aluminum cans'],
+          correct:2
+        },
+        {
+          id:'l3',
+          title:'Water Conservation',
+          desc:'Small actions to save big.',
+          points: 30,
+          question:'The best time to water plants to reduce evaporation is:',
+          options:['Noon','Afternoon','Evening or early morning','Anytime'],
+          correct:2
+        },
+        {
+          id:'l4',
+          title:'Renewable Energy',
+          desc:'Powering the future sustainably.',
+          points: 50,
+          question:'Which is NOT a renewable energy source?',
+          options:['Solar','Wind','Coal','Hydro'],
+          correct:2
+        }
+      ],
+      challenges: [
+        { id:'c1', title:'Bring a Reusable Bottle', points: 20, status:'available' },
+        { id:'c2', title:'Bike or Walk to School', points: 40, status:'available' },
+        { id:'c3', title:'Plant a Tree or Shrub', points: 60, status:'available' },
+        { id:'c4', title:'Organize a Clean-up', points: 80, status:'available' }
+      ],
+      approvals: [] // {id, challengeId, title, studentId, studentName, points, submission}
+    };
+
+    // Load or init state
+    let STATE = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem('ecoquest_state_v1');
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        // Safety merge to keep new defaults if needed:
+        return Object.assign(structuredClone(defaultState), parsed);
+      } catch(e) {
+        return structuredClone(defaultState);
+      }
+    }
+    function saveState() {
+      localStorage.setItem('ecoquest_state_v1', JSON.stringify(STATE));
+    }
+
+    // --------------- Utilities ---------------
+    const $ = (sel, root=document) => root.querySelector(sel);
+    const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+
+    function levelFromPoints(points) { return Math.floor(points / 100) + 1; }
+    function progressFromPoints(points) { return points % 100; }
+    function badgeIcon(name){
+      // Return a tuple: [bgColor, svg]
+      const icons = {
+        'Starter': { bg:'bg-emerald-100 text-emerald-700', svg:'<path d="M12 2l2.5 6H21l-5 3.6 2 6.4-6-4-6 4 2-6.4L3 8h6.5L12 2z"/>' },
+        'Quiz Whiz': { bg:'bg-sky-100 text-sky-700', svg:'<path d="M12 3l7 4v7a7 7 0 1 1-14 0V7l7-4z"/>' },
+        'Green Hero': { bg:'bg-green-100 text-green-700', svg:'<path d="M12 2s7 7 7 12a7 7 0 0 1-14 0C5 9 12 2 12 2z"/>' },
+        'Challenge Champ': { bg:'bg-yellow-100 text-yellow-600', svg:'<path d="M12 2l2.5 6H21l-5 3.6 2 6.4-6-4-6 4 2-6.4L3 8h6.5L12 2z"/>' },
+      };
+      return icons[name] || { bg:'bg-gray-100 text-gray-700', svg:'<circle cx="12" cy="12" r="9"/>' };
+    }
+    function ensureBadge(name) {
+      if (!STATE.student.badges.includes(name)) {
+        STATE.student.badges.push(name);
+        toast(`Badge earned: ${name} 🏅`, 'badge');
+      }
+    }
+    function checkAutoBadges() {
+      if (STATE.student.points >= 100) ensureBadge('Green Hero');
+      if (STATE.student.completedChallenges >= 3) ensureBadge('Challenge Champ');
+    }
+    function updateHeader() {
+      $('#headerPoints').textContent = `${STATE.student.points} pts`;
+      $('#roleText').textContent = STATE.role === 'teacher' ? 'Teacher' : 'Student';
+      $('#profileRole').textContent = STATE.role === 'teacher' ? 'Teacher' : 'Student';
+      $('#openTeacher').classList.toggle('hidden', STATE.role !== 'teacher');
+      $('#openTeacherMobile').classList.toggle('hidden', STATE.role !== 'teacher');
+      $('#profileOpenTeacher').classList.toggle('hidden', STATE.role !== 'teacher');
+      // Hero quick stats
+      $('#heroPoints').textContent = STATE.student.points;
+      const lvl = levelFromPoints(STATE.student.points);
+      const prog = progressFromPoints(STATE.student.points);
+      $('#heroLevel').textContent = lvl;
+      $('#heroProgress').style.width = `${Math.min(100, prog)}%`;
+    }
+
+    // --------------- Rendering ---------------
+    function renderDashboard() {
+      $('#studentGreeting').textContent = `Welcome back, ${STATE.student.name}!`;
+      $('#dashPoints').textContent = STATE.student.points;
+      $('#dashLevel').textContent = levelFromPoints(STATE.student.points);
+      const prog = progressFromPoints(STATE.student.points);
+      $('#dashProgress').style.width = `${prog}%`;
+      $('#dashProgressText').textContent = prog;
+
+      // Badges
+      const badgeWrap = $('#badgeList');
+      badgeWrap.innerHTML = '';
+      if (STATE.student.badges.length === 0) {
+        badgeWrap.innerHTML = `<div class="col-span-4 text-sm text-ink/60">No badges yet. Complete a quiz or challenge to earn one!</div>`;
+      } else {
+        STATE.student.badges.slice(0,8).forEach(b => {
+          const { bg, svg } = badgeIcon(b);
+          const el = document.createElement('div');
+          el.className = `flex flex-col items-center justify-center gap-2 p-3 rounded-xl bg-white/70 border border-ink/5`;
+          el.innerHTML = `
+            <div class="w-10 h-10 rounded-lg grid place-items-center ${bg}">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">${svg}</svg>
+            </div>
+            <div class="text-xs text-ink text-center font-medium">${b}</div>
+          `;
+          badgeWrap.appendChild(el);
+        });
+      }
+
+      // Leaderboard widget
+      const lb = computeLeaderboard().slice(0,3);
+      const w = $('#lbWidget');
+      w.innerHTML = '';
+      lb.forEach((row, i) => {
+        const rowEl = document.createElement('div');
+        rowEl.className = `flex items-center justify-between rounded-xl bg-white/70 p-3 border ${row.id==='you' ? 'border-emerald-300' : 'border-ink/5'}`;
+        rowEl.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg grid place-items-center ${i===0?'bg-yellow-100 text-yellow-700': i===1?'bg-slate-100 text-slate-700':'bg-amber-50 text-amber-600'}">
+              ${trophySvg(i)}
+            </div>
+            <div>
+              <div class="text-sm font-semibold text-ink">${row.name}${row.id==='you' ? ' (You)' : ''}</div>
+              <div class="text-xs text-ink/60">Level ${levelFromPoints(row.points)}</div>
+            </div>
+          </div>
+          <div class="text-sm font-bold text-ink">${row.points} pts</div>
+        `;
+        w.appendChild(rowEl);
+      });
+
+      // Active challenges (show up to 3, include pending)
+      const list = $('#activeChallenges');
+      list.innerHTML = '';
+      STATE.challenges.forEach(ch => {
+        if (ch.status !== 'available') {
+          list.appendChild(challengeCard(ch));
+        }
+      });
+      // If none pending/completed show some available:
+      if (list.children.length === 0) {
+        STATE.challenges.slice(0,3).forEach(ch => list.appendChild(challengeCard(ch)));
+      }
+    }
+
+    function renderLessons() {
+      const grid = $('#lessonGrid');
+      grid.innerHTML = '';
+      STATE.lessons.forEach(lesson => {
+        const done = STATE.student.quizzesTaken.includes(lesson.id);
+        const card = document.createElement('div');
+        card.className = 'card rounded-2xl p-5 shadow-soft border border-white/50 flex flex-col';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="text-ink font-semibold">${lesson.title}</div>
+              <div class="text-ink/70 text-sm mt-1">${lesson.desc}</div>
+            </div>
+            <div class="w-10 h-10 rounded-xl grid place-items-center bg-emerald-100 text-emerald-700">
+              <!-- Book/leaf hybrid -->
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M4 5a2 2 0 0 1 2-2h10v16H6a2 2 0 0 1-2-2V5z"/>
+                <path d="M18 7c2 0 4 2 4 4-2 0-3 0-4 1s-1 3-3 4-5 1-7-1c1-6 4-8 10-8z" fill="#22C55E"/>
+              </svg>
+            </div>
+          </div>
+          <div class="mt-4 flex items-center justify-between">
+            <div class="text-sm text-ink/70"><span class="font-semibold text-ink">${lesson.points}</span> pts</div>
+            <button data-lesson="${lesson.id}" class="start-quiz inline-flex items-center gap-2 ${done?'bg-ink/10 text-ink/60':'bg-gradient-to-r from-brandBlue-600 to-brandGreen-600 text-white'} px-4 py-2 rounded-xl shadow-soft hover:opacity-95 transition">
+              ${done? 'Completed' : 'Start Quiz'}
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 ${done? 'text-ink/50':''}" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function renderChallenges() {
+      const list = $('#challengeList');
+      list.innerHTML = '';
+      STATE.challenges.forEach(ch => list.appendChild(challengeItem(ch)));
+    }
+
+    function renderLeaderboard() {
+      const rows = $('#leaderboardRows');
+      rows.innerHTML = '';
+      const lb = computeLeaderboard();
+      lb.forEach((row, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = `text-sm ${row.id==='you' ? 'bg-emerald-50/70' : ''}`;
+        tr.innerHTML = `
+          <td class="py-3 pr-4 font-semibold">${idx+1}</td>
+          <td class="py-3 pr-4">${row.name}${row.id==='you' ? ' (You)' : ''}</td>
+          <td class="py-3 pr-4">Level ${levelFromPoints(row.points)}</td>
+          <td class="py-3 pr-4 font-semibold">${row.points}</td>
+        `;
+        rows.appendChild(tr);
+      });
+    }
+
+    function renderTeacher() {
+      // KPIs
+      const all = [{...STATE.student}, ...STATE.classmates];
+      $('#tStudents').textContent = all.length;
+      const avg = Math.round(all.reduce((s,a)=>s+a.points,0)/all.length);
+      $('#tAvgPoints').textContent = avg;
+      $('#tPending').textContent = STATE.approvals.length;
+      $('#tBadges').textContent = STATE.student.badges.length; // demo summary
+
+      // Approvals
+      const wrap = $('#approvalList');
+      const empty = $('#approvalEmpty');
+      wrap.innerHTML = '';
+      if (STATE.approvals.length === 0) {
+        empty.classList.remove('hidden');
+      } else {
+        empty.classList.add('hidden');
+        STATE.approvals.forEach(ap => {
+          const item = document.createElement('div');
+          item.className = 'rounded-xl bg-white/70 border border-ink/10 p-4';
+          item.innerHTML = `
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="text-ink font-semibold">${ap.title}</div>
+                <div class="text-ink/70 text-sm">Submitted by <span class="font-medium">${ap.studentName}</span></div>
+                <div class="mt-2 text-sm text-ink/80 bg-ink/5 rounded p-2">${escapeHtml(ap.submission)}</div>
+              </div>
+              <div class="text-right">
+                <div class="text-sm text-ink/60 mb-2">${ap.points} pts</div>
+                <div class="flex gap-2">
+                  <button data-approve="${ap.id}" class="approve px-3 py-2 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700">Approve</button>
+                  <button data-reject="${ap.id}" class="reject px-3 py-2 rounded-lg bg-ink/10 hover:bg-ink/20">Reject</button>
+                </div>
+              </div>
+            </div>
+          `;
+          wrap.appendChild(item);
+        });
+      }
+
+      // Top performers
+      const top = computeLeaderboard().slice(0,5);
+      const tTop = $('#tTop'); tTop.innerHTML = '';
+      top.forEach((p,i)=>{
+        const el = document.createElement('div');
+        el.className = 'flex items-center justify-between rounded-lg bg-white/70 border border-ink/10 p-3';
+        el.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg grid place-items-center ${i===0?'bg-yellow-100 text-yellow-700':'bg-ink/5 text-ink/70'}">${trophySvg(i)}</div>
+            <div class="text-ink font-medium">${p.name}${p.id==='you'?' (You)':''}</div>
+          </div>
+          <div class="text-sm text-ink/80">Lv ${levelFromPoints(p.points)} · <span class="font-semibold">${p.points}</span> pts</div>
+        `;
+        tTop.appendChild(el);
+      });
+
+      // Badge overview (simple counts demo)
+      const bwrap = $('#tBadgesList'); bwrap.innerHTML = '';
+      const counts = {};
+      STATE.student.badges.forEach(b=>counts[b]=(counts[b]||0)+1);
+      Object.keys(counts).forEach(b=>{
+        const { bg, svg } = badgeIcon(b);
+        const el = document.createElement('div');
+        el.className = 'rounded-xl bg-white/70 border border-ink/10 p-3 flex items-center gap-3';
+        el.innerHTML = `
+          <div class="w-9 h-9 rounded-lg grid place-items-center ${bg}">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">${svg}</svg>
+          </div>
+          <div>
+            <div class="text-ink text-sm font-semibold">${b}</div>
+            <div class="text-ink/60 text-xs">${counts[b]} awarded</div>
+          </div>
+        `;
+        bwrap.appendChild(el);
+      });
+      if (Object.keys(counts).length === 0) {
+        bwrap.innerHTML = `<div class="col-span-3 text-sm text-ink/60">No badges awarded yet.</div>`;
+      }
+    }
+
+    function challengeCard(ch) {
+      const el = document.createElement('div');
+      el.className = 'rounded-2xl bg-white/70 border border-ink/10 p-4';
+      el.innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="text-ink font-semibold">${ch.title}</div>
+            <div class="text-sm text-ink/60 mt-1">${ch.points} pts</div>
+          </div>
+          <div class="w-8 h-8 rounded-lg grid place-items-center bg-emerald-100 text-emerald-700">
+            <!-- Tree -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l5 9h-4l3 5h-3v6h-2v-6H8l3-5H7l5-9z"/></svg>
+          </div>
+        </div>
+        <div class="mt-3 flex items-center justify-between">
+          <span class="inline-flex items-center gap-2 text-xs ${statusPillClass(ch.status)} px-2.5 py-1 rounded-full">${statusIcon(ch.status)} ${capitalize(ch.status)}</span>
+          ${ch.status==='available' ? `<button data-submit="${ch.id}" class="submit-challenge inline-flex items-center gap-2 bg-gradient-to-r from-brandGreen-600 to-brandTeal text-white px-3 py-2 rounded-lg shadow-soft hover:opacity-95">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="white"><path d="M12 5v14m-7-7h14"/></svg> Submit</button>` : ''}
+          ${ch.status==='pending' ? `<button class="inline-flex items-center gap-2 bg-ink/10 text-ink/70 px-3 py-2 rounded-lg cursor-not-allowed">
+            Pending</button>` : ''}
+          ${ch.status==='completed' ? `<span class="inline-flex items-center gap-2 text-emerald-700 px-3 py-2 rounded-lg bg-emerald-100">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M10 15l-3.5-3.5 1.4-1.4L10 12.2l6.7-6.7 1.4 1.4z"/></svg> Completed</span>` : ''}
+        </div>
+      `;
+      return el;
+    }
+
+    function challengeItem(ch) {
+      const el = document.createElement('div');
+      el.className = 'card rounded-2xl p-5 shadow-soft border border-white/50';
+      el.innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="text-ink font-semibold">${ch.title}</div>
+            <div class="text-ink/70 text-sm mt-1">${ch.points} pts</div>
+          </div>
+          <span class="inline-flex items-center gap-2 text-xs ${statusPillClass(ch.status)} px-2.5 py-1 rounded-full">${statusIcon(ch.status)} ${capitalize(ch.status)}</span>
+        </div>
+        <div class="mt-4 flex items-center justify-between">
+          <div class="flex items-center gap-3 text-xs text-ink/60">
+            <!-- leaf -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c5 0 8 3 9 8-1 0-3-.5-5 1-2 1.5-2.5 4.5-5 6-2.5 1.5-6 1-8-1 1-7 4-14 9-14Z"/></svg>
+            Real-world eco action
+          </div>
+          ${ch.status==='available' ? `<button data-submit="${ch.id}" class="submit-challenge inline-flex items-center gap-2 bg-gradient-to-r from-brandGreen-600 to-brandTeal text-white px-4 py-2 rounded-xl shadow-soft hover:opacity-95">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="white"><path d="M12 5v14m-7-7h14"/></svg>
+            Submit
+          </button>` : ch.status==='pending' ? `<div class="inline-flex items-center gap-2 bg-ink/10 text-ink/70 px-4 py-2 rounded-xl">Pending Review</div>` : `<div class="inline-flex items-center gap-2 bg-emerald-100 text-emerald-700 px-4 py-2 rounded-xl">Completed</div>`}
+        </div>
+      `;
+      return el;
+    }
+
+    function statusPillClass(status) {
+      if (status==='pending') return 'bg-yellow-100 text-yellow-700';
+      if (status==='completed') return 'bg-emerald-100 text-emerald-700';
+      return 'bg-sky-100 text-sky-700';
+    }
+    function statusIcon(status){
+      if (status==='pending') return `<svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 6v6l4 2"/></svg>`;
+      if (status==='completed') return `<svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M10 15l-3.5-3.5 1.4-1.4L10 12.2l6.7-6.7 1.4 1.4z"/></svg>`;
+      return `<svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2m-3.5-6.5l-1.4 1.4M6.5 17.5l-1.4 1.4m0-12.8 1.4 1.4M17.5 17.5l1.4 1.4"/></svg>`;
+    }
+    function capitalize(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
+    function trophySvg(i){
+      const color = i===0?'#F59E0B': i===1?'#9CA3AF':'#D97706';
+      return `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="${color}"><path d="M6 2h12v3h3a5 5 0 0 1-5 5h-1a5 5 0 0 1-10 0H6A5 5 0 0 1 1 5h3V2zM8 22v-2h8v2H8z"/></svg>`;
+    }
+    function computeLeaderboard() {
+      const all = [
+        { id:'you', name: STATE.student.name, points: STATE.student.points },
+        ...STATE.classmates
+      ];
+      return all.sort((a,b)=>b.points - a.points);
+    }
+
+    // --------------- Navigation ---------------
+    const routes = ['home','dashboard','lessons','challenges','leaderboard','profile','teacher'];
+    function setRoute(route) {
+      routes.forEach(r => {
+        const sec = document.getElementById(r);
+        if (!sec) return;
+        sec.classList.toggle('hidden', r !== route);
+      });
+      // active states for nav buttons
+      $$('.nav-btn').forEach(btn=>{
+        const match = btn.getAttribute('data-route');
+        if (match === 'dashboard' && route === 'dashboard') {
+          btn.classList.add('bg-white','text-ink');
+        } else if (match === route) {
+          btn.classList.add('bg-white','text-ink');
+        } else {
+          btn.classList.remove('bg-white','text-ink');
+        }
+      });
+      // Update sections on route change if needed
+      if (route==='dashboard') renderDashboard();
+      if (route==='lessons') renderLessons();
+      if (route==='challenges') renderChallenges();
+      if (route==='leaderboard') renderLeaderboard();
+      if (route==='teacher') renderTeacher();
+      if (route==='profile') updateProfileStats();
+      // Close mobile menu if open
+      $('#mobileMenu')?.classList.add('hidden');
+      saveState();
+    }
+
+    // --------------- Modal / Toast ---------------
+    function openModal(title, bodyHtml) {
+      $('#modalTitle').textContent = title;
+      $('#modalBody').innerHTML = bodyHtml;
+      $('#modal').classList.remove('hidden');
+    }
+    function closeModal() {
+      $('#modal').classList.add('hidden');
+      $('#modalBody').innerHTML = '';
+    }
+    function toast(message, type='ok') {
+      const iconWrap = $('#toastIcon');
+      const text = $('#toastText');
+      text.textContent = message;
+      iconWrap.className = 'w-8 h-8 rounded-lg grid place-items-center';
+      if (type==='ok') iconWrap.classList.add('bg-emerald-100','text-emerald-700');
+      if (type==='warn') iconWrap.classList.add('bg-yellow-100','text-yellow-700');
+      if (type==='badge') iconWrap.classList.add('bg-sky-100','text-sky-700');
+      const el = $('#toast');
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(()=> el.classList.add('hidden'), 2200);
+    }
+    function escapeHtml(str){
+      return (str || '').replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+    }
+
+    // --------------- Actions ---------------
+    function startQuiz(lessonId) {
+      const lesson = STATE.lessons.find(l => l.id===lessonId);
+      if (!lesson) return;
+      const done = STATE.student.quizzesTaken.includes(lessonId);
+      const body = `
+        <div class="text-ink/80">${escapeHtml(lesson.desc)}</div>
+        <div class="mt-4 rounded-xl bg-white/70 border border-ink/10 p-4">
+          <div class="font-semibold text-ink">${escapeHtml(lesson.question)}</div>
+          <form id="quizForm" class="mt-3 space-y-2">
+            ${lesson.options.map((opt, idx)=>`
+              <label class="flex items-center gap-2 p-2 rounded-lg hover:bg-ink/5 cursor-pointer">
+                <input type="radio" name="q" value="${idx}" class="accent-emerald-600" ${idx===0?'checked':''}/>
+                <span class="text-ink/80">${escapeHtml(opt)}</span>
+              </label>
+            `).join('')}
+            <div class="mt-3 flex items-center justify-between">
+              <div class="text-sm text-ink/60">${lesson.points} pts</div>
+              ${done
+                ? `<button type="button" id="quizClose" class="px-4 py-2 rounded-lg bg-ink/10 hover:bg-ink/20">Close</button>`
+                : `<button type="submit" class="px-4 py-2 rounded-lg bg-gradient-to-r from-brandBlue-600 to-brandGreen-600 text-white">Submit Answer</button>`
+              }
+            </div>
+          </form>
+        </div>
+      `;
+      openModal(lesson.title, body);
+
+      $('#quizClose')?.addEventListener('click', closeModal);
+      const form = $('#quizForm');
+      form?.addEventListener('submit', (e)=>{
+        e.preventDefault();
+        const val = Number(new FormData(form).get('q'));
+        if (val === lesson.correct) {
+          // Award points once
+          if (!STATE.student.quizzesTaken.includes(lessonId)) {
+            STATE.student.quizzesTaken.push(lessonId);
+            STATE.student.points += lesson.points;
+            ensureBadge('Quiz Whiz');
+            checkAutoBadges();
+            updateHeader();
+            renderDashboard();
+            renderLessons();
+            renderLeaderboard();
+            updateProfileStats();
+            toast(`+${lesson.points} pts earned! ✅`);
+          } else {
+            toast('Already completed.', 'warn');
+          }
+          closeModal();
+        } else {
+          toast('Not quite. Try again!', 'warn');
+        }
+        saveState();
+      });
+    }
+
+    function submitChallenge(challengeId) {
+      const ch = STATE.challenges.find(c=>c.id===challengeId);
+      if (!ch || ch.status!=='available') return;
+      const body = `
+        <div class="text-ink/80">Describe what you did for "<span class="font-semibold">${escapeHtml(ch.title)}</span>".</div>
+        <form id="submitForm" class="mt-3 space-y-3">
+          <label class="block text-sm text-ink/70">Your Notes</label>
+          <textarea name="proof" rows="4" required class="w-full rounded-xl border border-ink/10 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brandGreen-400" placeholder="Add a short description..."></textarea>
+          <div class="flex items-center justify-end gap-2">
+            <button type="button" id="cancelSubmit" class="px-4 py-2 rounded-lg bg-ink/10 hover:bg-ink/20">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-gradient-to-r from-brandGreen-600 to-brandTeal text-white">Submit for Review</button>
+          </div>
+        </form>
+      `;
+      openModal('Submit Challenge', body);
+      $('#cancelSubmit').addEventListener('click', closeModal);
+      $('#submitForm').addEventListener('submit', (e)=>{
+        e.preventDefault();
+        const proof = new FormData(e.target).get('proof')+'';
+        ch.status = 'pending';
+        STATE.approvals.push({
+          id: 'ap_'+Date.now(),
+          challengeId: ch.id,
+          title: ch.title,
+          studentId: STATE.student.id,
+          studentName: STATE.student.name,
+          points: ch.points,
+          submission: proof
+        });
+        renderChallenges();
+        renderDashboard();
+        toast('Submitted for review. ⏳', 'ok');
+        closeModal();
+        saveState();
+      });
+    }
+
+    function approveSubmission(apId, approve) {
+      const idx = STATE.approvals.findIndex(a=>a.id===apId);
+      if (idx === -1) return;
+      const ap = STATE.approvals[idx];
+      const ch = STATE.challenges.find(c=>c.id===ap.challengeId);
+      if (approve) {
+        if (ch) ch.status = 'completed';
+        STATE.student.points += ap.points;
+        STATE.student.completedChallenges += 1;
+        checkAutoBadges();
+        toast(`Approved: +${ap.points} pts ✅`);
+      } else {
+        if (ch) ch.status = 'available';
+        toast('Submission rejected.', 'warn');
+      }
+      STATE.approvals.splice(idx,1);
+      updateHeader();
+      renderChallenges();
+      renderDashboard();
+      renderTeacher();
+      renderLeaderboard();
+      updateProfileStats();
+      saveState();
+    }
+
+    function updateProfileStats() {
+      $('#profileName').value = STATE.student.name;
+      $('#profileChallenges').textContent = STATE.student.completedChallenges;
+      $('#profileLessons').textContent = STATE.student.quizzesTaken.length;
+      $('#profileBadges').textContent = STATE.student.badges.length;
+    }
+
+    // --------------- Event Bindings ---------------
+    // Global nav
+    $$('.nav-btn').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const route = btn.getAttribute('data-route');
+        if (route === 'dashboard') setRoute('dashboard'); else setRoute(route);
+      });
+    });
+    // CTAs
+    $$('.cta-primary').forEach(b=>b.addEventListener('click', ()=> setRoute('lessons')));
+    $$('.cta-secondary').forEach(b=>b.addEventListener('click', ()=> setRoute('dashboard')));
+
+    // Mobile menu
+    $('#mobileMenuBtn').addEventListener('click', ()=> $('#mobileMenu').classList.toggle('hidden'));
+
+    // Role switching
+    $('#toggleRole').addEventListener('click', ()=> {
+      STATE.role = STATE.role==='student' ? 'teacher' : 'student';
+      updateHeader(); saveState();
+      if (STATE.role==='teacher') setRoute('teacher'); else setRoute('dashboard');
+    });
+    $('#profileToggleRole').addEventListener('click', ()=> {
+      STATE.role = STATE.role==='student' ? 'teacher' : 'student';
+      updateHeader(); saveState();
+      if (STATE.role==='teacher') {
+        $('#profileOpenTeacher').classList.remove('hidden');
+        toast('Switched to Teacher.', 'ok');
+      } else {
+        $('#profileOpenTeacher').classList.add('hidden');
+        toast('Switched to Student.', 'ok');
+      }
+    });
+
+    $('#openTeacher').addEventListener('click', ()=> setRoute('teacher'));
+    $('#openTeacherMobile').addEventListener('click', ()=> setRoute('teacher'));
+    $('#profileOpenTeacher').addEventListener('click', ()=> setRoute('teacher'));
+
+    // Modal close
+    $('#modalClose').addEventListener('click', closeModal);
+    $('#modal').addEventListener('click', (e)=> {
+      if (e.target.id === 'modal') closeModal();
+    });
+
+    // Dynamic delegates
+    document.addEventListener('click', (e)=>{
+      // Start quiz
+      const quizBtn = e.target.closest('.start-quiz');
+      if (quizBtn && quizBtn.getAttribute('data-lesson')) {
+        const id = quizBtn.getAttribute('data-lesson');
+        startQuiz(id);
+      }
+      // Submit challenge
+      const subBtn = e.target.closest('.submit-challenge');
+      if (subBtn && subBtn.getAttribute('data-submit')) {
+        const id = subBtn.getAttribute('data-submit');
+        submitChallenge(id);
+      }
+      // Approve / reject
+      const approveBtn = e.target.closest('.approve');
+      if (approveBtn && approveBtn.getAttribute('data-approve')) {
+        approveSubmission(approveBtn.getAttribute('data-approve'), true);
+      }
+      const rejectBtn = e.target.closest('.reject');
+      if (rejectBtn && rejectBtn.getAttribute('data-reject')) {
+        approveSubmission(rejectBtn.getAttribute('data-reject'), false);
+      }
+    });
+
+    // Profile form
+    $('#profileForm').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const name = $('#profileName').value.trim();
+      if (!name) return;
+      STATE.student.name = name;
+      updateHeader();
+      renderDashboard();
+      renderLeaderboard();
+      toast('Name updated. ✨');
+      saveState();
+    });
+
+    // Badge info
+    $('#badgeInfo').addEventListener('click', ()=>{
+      openModal('Badge Criteria', `
+        <ul class="list-disc pl-5 space-y-2 text-ink/80">
+          <li><span class="font-semibold">Starter</span>: Welcome badge for new learners.</li>
+          <li><span class="font-semibold">Quiz Whiz</span>: Score a correct quiz.</li>
+          <li><span class="font-semibold">Green Hero</span>: Reach 100 total points.</li>
+          <li><span class="font-semibold">Challenge Champ</span>: Complete 3 challenges.</li>
+        </ul>
+        <div class="mt-4 text-sm text-ink/60">More badges coming soon!</div>
+      `);
+    });
+
+    // --------------- Init ---------------
+    function init() {
+      // Ensure student challenge status seeded from default challenges
+      if (STATE.challenges.length === 0) {
+        STATE.challenges = structuredClone(defaultState.challenges);
+      }
+      updateHeader();
+      renderDashboard();
+      renderLessons();
+      renderChallenges();
+      renderLeaderboard();
+      updateProfileStats();
+      // default route
+      setRoute('home');
+      // Ensure role UI consistency
+      $('#rolePill').classList.remove('hidden');
+    }
+    init();
+  </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9822bf7115db5978',t:'MTc1ODM4NjI1MC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
